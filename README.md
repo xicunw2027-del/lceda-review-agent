@@ -1,0 +1,92 @@
+# LCEDA Review Agent（嘉立创 EDA 智能审图与一键修复助手）
+
+> 面向 **嘉立创 EDA 专业版（≥ V4.1.70）** 的 AI 驱动原理图 & PCB 逻辑审图、DFM 合规检查与编辑器闭环修复 Agent。
+> 参赛赛道：**嘉立创 EDA AI 驱动硬件开发工具生态热身赛 · AI Agent 赛道**
+
+---
+
+## 为什么做这个项目？
+
+传统 EDA 自带的 ERC / DRC 只能检查物理层面的“开路、短路、线距违规”，却无法发现硬件设计中最容易导致**第一版打样翻车**或**SMT 贴片白花冤枉钱**的工程逻辑问题：
+
+- **电路逻辑坑**：USB-C 接口 CC 引脚漏接 5.1kΩ 下拉电阻（插 C-to-C 线完全不供电）、I2C 总线忘加上拉电阻、DCDC 反馈分压电阻算错导致输出电压烧芯片、MCU 电源引脚缺去耦电容、关键控制脚（RESET / BOOT / EN）悬空。
+- **嘉立创制造与成本坑**：误选非立创基础库阻容导致 SMT 换料费飙升、板框尺寸踩到免费打样红线、丝印与焊盘冲突。
+
+**LCEDA Review Agent** 采用 **「`.eprj3` 确定性解析 + 硬件规则引擎 + LLM 深度电路审查 + `LCEDA-Pro` CLI 实时联动」** 三层架构，实现从静态检查到编辑器内高亮定位、一键修复与复跑验证的完整闭环。
+
+---
+
+## 核心架构
+
+```text
+  [.eprj3 / .epro2 工程]
+           │
+           ▼
+  ① V3 日志解析与电路图谱层 (parser/)
+     ├─ 按 ticket 归并最终一致性状态
+     └─ 提取 BOM 器件表 / 引脚连接网表 / 电源树 / PCB 几何信息
+           │
+           ▼
+  ② 混合审图引擎层 (rules/ + agent/)
+     ├─ 确定性硬件规则库：电源/接口/去耦/分压计算/嘉立创 DFM & 基础库
+     └─ LLM 深度电路 Review Agent：结合网表与器件型号推理复杂逻辑隐患
+           │
+           ▼
+  ③ LCEDA-Pro CLI 闭环执行层 (cli_bridge/ + report/)
+     ├─ 调用 LCEDA-Pro 在编辑器中高亮定位问题器件与网络
+     ├─ 支持一键修复属性/参数/批注，并调用 `format validate` 校验落盘
+     ├─ 自动复跑 `eda.sch_Drc.check()` 验证修复结果
+     └─ 生成 Markdown / HTML / JSON 审图报告
+```
+
+---
+
+## 目标验收表
+
+| 编号 | 验收维度 | 目标描述 | 验收标准 | 当前状态 |
+| :--- | :--- | :--- | :--- | :--- |
+| G1 | `.eprj3` 真实解析 | 解析嘉立创 EDA V3 日志文档，支持最终一致性合并与网表构建 | 单元测试全通过，能无损解析官方校验通过的 `.eprj3` 工程 | 🚧 开发中 |
+| G2 | 确定性硬件规则审查 | 内置 ≥ 8 条高频电路逻辑与嘉立创 DFM/SMT 规则 | 对 3 个典型“埋坑”测试工程的已知缺陷检出率 100%，零误报 | 🚧 开发中 |
+| G3 | AI Agent 深度审图 | 接入主流大模型（OpenAI 兼容 / DeepSeek / Gemini 等），基于网表做电路级逻辑审查 | 输出结构化分级缺陷、电路原理解释与可执行修复建议 | 🚧 开发中 |
+| G4 | `LCEDA-Pro` CLI 闭环联动 | 自动发现本机 `LCEDA-Pro` CLI，支持 `doctor`、打开工程、编辑器高亮定位、修复与复跑验证 | 在嘉立创 EDA 专业版（≥ V4.1.70）实测连通并可复现 | 🚧 开发中 |
+| G5 | 可运行测试案例 | 提供 ≥ 3 个完整 `.eprj3` 测试工程（MCU 最小系统、Type-C DCDC 电源板、SMT 合规测试板） | 全部通过 `LCEDA-Pro format validate` 且可一键运行 `lceda-review` 复现 | 🚧 开发中 |
+| G6 | 多格式报告与演示 | 输出终端彩色摘要 + Markdown / HTML 可视化审图报告 | 附带完整实操演示视频与中文复现文档 | 🚧 开发中 |
+
+---
+
+## 快速开始
+
+### 环境要求
+- Python `>= 3.11`（推荐使用 [`uv`](https://docs.astral.sh/uv/)）
+- 嘉立创 EDA 专业版桌面客户端 `>= V4.1.70`（用于 CLI 实时联动、高亮与格式校验）
+
+### 安装与运行
+```bash
+# 1. 安装依赖
+uv sync --extra dev
+
+# 2. 检测本机嘉立创 EDA CLI 环境
+uv run lceda-review doctor
+
+# 3. 对 .eprj3 工程执行审图（规则引擎 + 可选 AI 深度审查）
+uv run lceda-review review examples/case1_mcu_minsys --output report.md
+
+# 4. 在运行中的嘉立创 EDA 编辑器内高亮定位问题器件
+uv run lceda-review highlight examples/case1_mcu_minsys --designator U1
+
+# 5. 一键修复可自动修正的缺陷并通过官方 format validate 校验
+uv run lceda-review fix examples/case2_usbc_buck --apply
+```
+
+### 配置 AI 模型（可选，不配置时仍可运行完整确定性规则引擎）
+```bash
+export LCEDA_REVIEW_LLM_API_KEY="your-api-key"
+export LCEDA_REVIEW_LLM_BASE_URL="https://api.deepseek.com/v1"   # 支持任意 OpenAI 兼容接口
+export LCEDA_REVIEW_LLM_MODEL="deepseek-chat"
+```
+
+---
+
+## 开源协议
+
+本项目基于 [MIT License](LICENSE) 开源。
