@@ -7,7 +7,7 @@ name = "lceda-review-agent"
 version = "0.1.0"
 description = "AI-powered schematic & PCB design review and auto-fix agent for JLCEDA Pro (.eprj3 & LCEDA-Pro CLI)"
 readme = "README.md"
-license = { text = "MIT" }
+license = { file = "LICENSE" }
 requires-python = ">=3.11"
 dependencies = [
     "httpx>=0.27.0",
