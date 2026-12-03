@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LCEDA Review Report - ESP32-C3_Codex_Usage_Display_V1</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --err:#ef4444; --warn:#f59e0b; --info:#38bdf8; --ok:#22c55e; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 32px; line-height: 1.6; }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  h1 { margin: 0 0 8px; font-size: 26px; }
+  .sub { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+  .stat { background: var(--card); border-radius: 10px; padding: 14px 16px; border: 1px solid #334155; }
+  .stat .num { font-size: 24px; font-weight: 700; }
+  .stat .lbl { color: var(--muted); font-size: 12px; }
+  .summary { background: #172554; border-left: 4px solid var(--info); padding: 14px 16px; border-radius: 8px; margin-bottom: 24px; }
+  .card { background: var(--card); border-radius: 10px; padding: 18px 20px; margin-bottom: 14px; border-left: 4px solid var(--info); }
+  .card.error { border-left-color: var(--err); }
+  .card.warn { border-left-color: var(--warn); }
+  .card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: #0f172a; }
+  .badge.error { background: var(--err); color: #fff; }
+  .badge.warn { background: var(--warn); }
+  .badge.info { background: var(--info); }
+  .rule { color: var(--muted); font-size: 12px; }
+  .card h3 { margin: 4px 0 8px; font-size: 17px; }
+  .meta { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+  code { background: #0f172a; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+  .suggestion { color: #bae6fd; }
+  .fix-box { margin-top: 10px; background: #052e16; border: 1px solid #166534; color: #bbf7d0; padding: 8px 12px; border-radius: 6px; font-size: 13px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>嘉立创 EDA 智能审图报告 · ESP32-C3_Codex_Usage_Display_V1</h1>
+    <div class="sub">工程路径：<LCEDA-Pro-Projects>/ESP32-C3_Codex_Usage_Display_V1 ｜ 生成时间：2026-12-03T13:51:50+00:00</div>
+    <div class="stats">
+      <div class="stat"><div class="num" style="color:var(--err)">2</div><div class="lbl">ERROR 严重缺陷</div></div>
+      <div class="stat"><div class="num" style="color:var(--warn)">8</div><div class="lbl">WARN 风险提醒</div></div>
+      <div class="stat"><div class="num" style="color:var(--info)">2</div><div class="lbl">INFO 优化建议</div></div>
+      <div class="stat"><div class="num" style="color:var(--ok)">12 / 12</div><div class="lbl">器件数 / 网络数</div></div>
+    </div>
+    <div class='summary'><strong>AI 综合评估：</strong>该工程是以 ESP32-C3 为核心的 OLED 显示/按键输入小板，3.3V 供电、I2C 接口 OLED、两个按键与 LED 指示灯。整体电路极简，主要风险集中在按键输入缺上拉/去抖、I2C 上拉与 OLED 电源/滤波、LED 驱动限流确认，以及对外连接器 ESD 防护缺失。</div>
+    
+            <div class="card error">
+              <div class="card-head">
+                <span class="badge error">ERROR</span>
+                <span class="rule">IF-002 · 总线规范</span>
+              </div>
+              <h3>I2C 总线网络 OLED_SCL 缺少上拉电阻</h3>
+              <p class="meta">器件：<code>288e6d1b7b43d10e, 3f2b2c330fe6ce70, J1A, J3, R3, fcf3056b6b581b67</code> ｜ 网络：<code>OLED_SCL</code></p>
+              <p>I2C 为开漏（Open-Drain）总线，网络 OLED_SCL（连接器件：288e6d1b7b43d10e, 3f2b2c330fe6ce70, J1A, J3, R3, fcf3056b6b581b67）未检测到上拉至电源轨的 2.2kΩ–10kΩ 电阻，通信将无法拉高电平或波形严重畸变。</p>
+              <p class="suggestion"><strong>建议：</strong>在 OLED_SCL 与逻辑电源（如 +3V3）之间增加一颗 4.7kΩ 上拉电阻（立创基础库 C23162）。</p>
+              
+            </div>
+            
+            <div class="card error">
+              <div class="card-head">
+                <span class="badge error">ERROR</span>
+                <span class="rule">IF-002 · 总线规范</span>
+              </div>
+              <h3>I2C 总线网络 OLED_SDA 缺少上拉电阻</h3>
+              <p class="meta">器件：<code>573585bff7b09d86, 701878324ac4e015, J1B, J3, R2, fde00d3fe717677b</code> ｜ 网络：<code>OLED_SDA</code></p>
+              <p>I2C 为开漏（Open-Drain）总线，网络 OLED_SDA（连接器件：573585bff7b09d86, 701878324ac4e015, J1B, J3, R2, fde00d3fe717677b）未检测到上拉至电源轨的 2.2kΩ–10kΩ 电阻，通信将无法拉高电平或波形严重畸变。</p>
+              <p class="suggestion"><strong>建议：</strong>在 OLED_SDA 与逻辑电源（如 +3V3）之间增加一颗 4.7kΩ 上拉电阻（立创基础库 C23162）。</p>
+              
+            </div>
+            
+            <div class="card warn">
+              <div class="card-head">
+                <span class="badge warn">WARN</span>
+                <span class="rule">DFM-002 · 嘉立创 SMT 成本优化</span>
+              </div>
+              <h3>器件 C1 (10uF) 可替换为立创基础库 C19702</h3>
+              <p class="meta">器件：<code>C1</code> ｜ 网络：<code>-</code></p>
+              <p>C1 (10uF) 当前料号 C329936 非立创常用基础库料号（扩展库将产生约 ¥20/种换料费），建议替换为 C19702（0805 10uF 25V X5R 立创基础库）以省去 SMT 扩展库换料费。</p>
+              <p class="suggestion"><strong>建议：</strong>将 C1 的 Supplier Part 设置为 C19702。</p>
+              <div class='fix-box'>⚡ <strong>可一键修复</strong>：将 C1 替换为立创基础库料号 C19702 (0805 10uF 25V X5R 立创基础库)</div>
+            </div>
+            
+            <div class="card warn">
+              <div class="card-head">
+                <span class="badge warn">WARN</span>
+                <span class="rule">DFM-002 · 嘉立创 SMT 成本优化</span>
+              </div>
+              <h3>器件 C2 (100nF) 可替换为立创基础库 C14663</h3>
+              <p class="meta">器件：<code>C2</code> ｜ 网络：<code>-</code></p>
+              <p>C2 (100nF) 当前料号 C106243 非立创常用基础库料号（扩展库将产生约 ¥20/种换料费），建议替换为 C14663（0603 100nF 50V X7R 立创基础库）以省去 SMT 扩展库换料费。</p>
+              <p class="suggestion"><strong>建议：</strong>将 C2 的 Supplier Part 设置为 C14663。</p>
+              <div class='fix-box'>⚡ <strong>可一键修复</strong>：将 C2 替换为立创基础库料号 C14663 (0603 100nF 50V X7R 立创基础库)</div>
+            </div>
+            
+            <div class="card warn">
+              <div class="card-head">
+                <span class="badge warn">WARN</span>
+                <span class="rule">DFM-002 · 嘉立创 SMT 成本优化</span>
+              </div>
+              <h3>器件 R1 (1kΩ) 可替换为立创基础库 C21190</h3>
+              <p class="meta">器件：<code>R1</code> ｜ 网络：<code>-</code></p>
+              <p>R1 (1kΩ) 当前料号 C95781 非立创常用基础库料号（扩展库将产生约 ¥20/种换料费），建议替换为 C21190（0603 1kΩ ±1% 立创基础库）以省去 SMT 扩展库换料费。</p>
+              <p class="suggestion"><strong>建议：</strong>将 R1 的 Supplier Part 设置为 C21190。</p>
+              <div class='fix-box'>⚡ <strong>可一键修复</strong>：将 R1 替换为立创基础库料号 C21190 (0603 1kΩ ±1% 立创基础库)</div>
+            </div>
+            
+            <div class="card warn">
+              <div class="card-head">
+                <span class="badge warn">WARN</span>
+                <span class="rule">DFM-002 · 嘉立创 SMT 成本优化</span>
+              </div>
+              <h3>器件 R2 (10kΩ) 可替换为立创基础库 C25804</h3>
+              <p class="meta">器件：<code>R2</code> ｜ 网络：<code>-</code></p>
+              <p>R2 (10kΩ) 当前料号 C140868 非立创常用基础库料号（扩展库将产生约 ¥20/种换料费），建议替换为 C25804（0603 10kΩ ±1% 立创基础库）以省去 SMT 扩展库换料费。</p>
+              <p class="suggestion"><strong>建议：</strong>将 R2 的 Supplier Part 设置为 C25804。</p>
+              <div class='fix-box'>⚡ <strong>可一键修复</strong>：将 R2 替换为立创基础库料号 C25804 (0603 10kΩ ±1% 立创基础库)</div>
+            </div>
+            
+            <div class="card warn">
+              <div class="card-head">
+                <span class="badge warn">WARN</span>
+                <span class="rule">DFM-002 · 嘉立创 SMT 成本优化</span>
+              </div>
+              <h3>器件 R3 (10kΩ) 可替换为立创基础库 C25804</h3>
+              <p class="meta">器件：<code>R3</code> ｜ 网络：<code>-</code></p>
+              <p>R3 (10kΩ) 当前料号 C140868 非立创常用基础库料号（扩展库将产生约 ¥20/种换料费），建议替换为 C25804（0603 10kΩ ±1% 立创基础库）以省去 SMT 扩展库换料费。</p>
+              <p class="suggestion"><strong>建议：</strong>将 R3 的 Supplier Part 设置为 C25804。</p>
+              <div class='fix-box'>⚡ <strong>可一键修复</strong>：将 R3 替换为立创基础库料号 C25804 (0603 10kΩ ±1% 立创基础库)</div>
+            </div>
+            
+            <div class="card warn">
+              <div class="card-head">
+                <span class="badge warn">WARN</span>
+                <span class="rule">AI-REVIEW · 接口保护与信号完整性</span>
+              </div>
+              <h3>按键输入 SW1/SW2 无上拉电阻与去抖电容</h3>
+              <p class="meta">器件：<code>SW1, SW2</code> ｜ 网络：<code>KEY1, KEY2, NET_3V3, GND</code></p>
+              <p>KEY1 网络连接 SW1.1/SW1.2、J1B.8 以及 ESP32-C3 侧 BI 引脚；KEY2 同理连接 SW2 与 J1B.7。网表中只有按键开关本身，未见上拉电阻（如 10k 到 NET_3V3）或 RC 去抖电容，且开关另一端接 GND。若 MCU 内部上拉未启用或走线较长，按键悬空时电平不定，机械抖动也会导致误触发。</p>
+              <p class="suggestion"><strong>建议：</strong>在 KEY1/KEY2 与 NET_3V3 之间各加 10kΩ 上拉电阻，并在按键两端就近并联 100nF 电容到 GND 做硬件去抖；若确认使用 ESP32-C3 内部上拉，应在原理图/软件配置中明确标注。</p>
+              
+            </div>
+            
+            <div class="card warn">
+              <div class="card-head">
+                <span class="badge warn">WARN</span>
+                <span class="rule">AI-REVIEW · 电源架构</span>
+              </div>
+              <h3>OLED 电源与 I2C 上拉由 NET_3V3 直接供电，缺本地滤波与去耦</h3>
+              <p class="meta">器件：<code>J3, C1, C2, R2, R3</code> ｜ 网络：<code>NET_3V3, OLED_SCL, OLED_SDA</code></p>
+              <p>J3 为 OLED 连接器，其 3V3 引脚直接接 NET_3V3，I2C 上拉 R2/R3 也接 NET_3V3。现有 C1(10uF) 与 C2(100nF) 挂在 NET_3V3 上，但从网表看未明确靠 OLED 连接器布置；OLED 屏刷新时电流突变较大，若去耦不足会引起 3.3V 波动并耦合到 I2C。</p>
+              <p class="suggestion"><strong>建议：</strong>在 OLED 连接器 J3 的 3V3 与 GND 之间就近增加 4.7~10uF 电容及 100nF 陶瓷电容，形成本地储能与高频去耦；I2C 上拉电阻尽量靠近 J3 或 MCU 端放置。</p>
+              
+            </div>
+            
+            <div class="card warn">
+              <div class="card-head">
+                <span class="badge warn">WARN</span>
+                <span class="rule">AI-REVIEW · 接口保护</span>
+              </div>
+              <h3>外部连接器 J1A/J1B/J3/J4 未配置 ESD/TVS 防护</h3>
+              <p class="meta">器件：<code>J1A, J1B, J3, J4</code> ｜ 网络：<code>GPIO6, GPIO7, UART_RX, UART_TX, KEY1, KEY2, LED_DRV, OLED_SDA, OLED_SCL</code></p>
+              <p>J1A/J1B 为板对板/排针连接器，承载 GPIO6、GPIO7、UART_RX/TX、KEY1/KEY2、LED_DRV、OLED_SDA 等信号；J3/J4 同样直接引出。所有对外信号均未在网表中看到 ESD 二极管或 TVS 阵列。若这些接口用于外部插拔或线缆连接，人体静电和线缆浪涌可能直接冲击 ESP32-C3 引脚。</p>
+              <p class="suggestion"><strong>建议：</strong>对可能外接的信号线增加低电容 ESD 阵列（如 USBLC6-2SC6 或专用 I2C/UART ESD 器件），TVS 钳位电压应低于 ESP32-C3 绝对最大输入电压；至少对 UART、GPIO 和 I2C 外露引脚加防护。</p>
+              
+            </div>
+            
+            <div class="card info">
+              <div class="card-head">
+                <span class="badge info">INFO</span>
+                <span class="rule">AI-REVIEW · 芯片典型应用</span>
+              </div>
+              <h3>LED 驱动回路缺少明确限流电阻位置确认</h3>
+              <p class="meta">器件：<code>R1, LED1, J1B</code> ｜ 网络：<code>LED_A, LED_DRV, GND</code></p>
+              <p>LED1 阳极经 R1(1kΩ) 接到 LED_A，LED_DRV 网络连接 R1 另一端与 J1B.5。网表中 LED1 的阴极未出现在连接列表里（可能封装内部/未列出），且 R1 位于 LED 阳极与驱动端之间。若 LED_DRV 由 ESP32-C3 GPIO 直接驱动，1kΩ 在 3.3V 下约提供 1~2mA，亮度可能偏低；若 LED_DRV 为外部灌电流输入，则需确认 R1 是否为限流电阻以及 LED 阴极是否可靠接 GND。</p>
+              <p class="suggestion"><strong>建议：</strong>确认 LED1 阴极接地路径与 LED_DRV 的驱动方向；若由 3.3V GPIO 拉高驱动，建议按目标亮度重新计算限流电阻（通常 220Ω~1kΩ），并确保 LED_DRV 不直接承受超过 GPIO 能力的电流。</p>
+              
+            </div>
+            
+            <div class="card info">
+              <div class="card-head">
+                <span class="badge info">INFO</span>
+                <span class="rule">AI-REVIEW · 电源架构</span>
+              </div>
+              <h3>电源输入仅靠外部 3.3V 供电，缺防反接与输入保护</h3>
+              <p class="meta">器件：<code>J3, J4, C1, C2</code> ｜ 网络：<code>NET_3V3, GND</code></p>
+              <p>NET_3V3 由 J3.2、J4.2 等连接器直接引入/引出，GND 为唯一电源轨，网表中未见输入防反接二极管、保险丝或 TVS。若板子通过外部 3.3V 电源或排针供电，反接或浪涌会直接损坏 ESP32-C3 与 OLED。</p>
+              <p class="suggestion"><strong>建议：</strong>在 3.3V 输入处增加自恢复保险丝与 TVS/齐纳钳位，必要时加理想二极管或 PMOS 防反接；若由外部稳压模块供电，应确认输入滤波和去耦位置。</p>
+              
+            </div>
+            
+  </div>
+</body>
+</html>

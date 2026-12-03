@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LCEDA Review Report - case1_mcu_minsys</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --err:#ef4444; --warn:#f59e0b; --info:#38bdf8; --ok:#22c55e; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 32px; line-height: 1.6; }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  h1 { margin: 0 0 8px; font-size: 26px; }
+  .sub { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+  .stat { background: var(--card); border-radius: 10px; padding: 14px 16px; border: 1px solid #334155; }
+  .stat .num { font-size: 24px; font-weight: 700; }
+  .stat .lbl { color: var(--muted); font-size: 12px; }
+  .summary { background: #172554; border-left: 4px solid var(--info); padding: 14px 16px; border-radius: 8px; margin-bottom: 24px; }
+  .card { background: var(--card); border-radius: 10px; padding: 18px 20px; margin-bottom: 14px; border-left: 4px solid var(--info); }
+  .card.error { border-left-color: var(--err); }
+  .card.warn { border-left-color: var(--warn); }
+  .card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: #0f172a; }
+  .badge.error { background: var(--err); color: #fff; }
+  .badge.warn { background: var(--warn); }
+  .badge.info { background: var(--info); }
+  .rule { color: var(--muted); font-size: 12px; }
+  .card h3 { margin: 4px 0 8px; font-size: 17px; }
+  .meta { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+  code { background: #0f172a; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+  .suggestion { color: #bae6fd; }
+  .fix-box { margin-top: 10px; background: #052e16; border: 1px solid #166534; color: #bbf7d0; padding: 8px 12px; border-radius: 6px; font-size: 13px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>嘉立创 EDA 智能审图报告 · case1_mcu_minsys</h1>
+    <div class="sub">工程路径：./examples/case1_mcu_minsys ｜ 生成时间：2026-12-03T13:50:25+00:00</div>
+    <div class="stats">
+      <div class="stat"><div class="num" style="color:var(--err)">6</div><div class="lbl">ERROR 严重缺陷</div></div>
+      <div class="stat"><div class="num" style="color:var(--warn)">6</div><div class="lbl">WARN 风险提醒</div></div>
+      <div class="stat"><div class="num" style="color:var(--info)">1</div><div class="lbl">INFO 优化建议</div></div>
+      <div class="stat"><div class="num" style="color:var(--ok)">3 / 4</div><div class="lbl">器件数 / 网络数</div></div>
+    </div>
+    <div class='summary'><strong>AI 综合评估：</strong>该工程为 STM32F103C8T6 最小系统，带 SSD1306 OLED 的 I2C 接口，整体连接简单但存在关键风险。网表仅包含 4 个网络，电源、复位、启动、调试及晶振相关引脚大量悬空，并且没有本地电源滤波与接口防护；规则引擎已指出 I2C 上拉、去耦电容、BOOT0/NRST 悬空及 R99 未连接等问题。需补充 MCU 最小系统外围、电源滤波、I2C 上拉、复位与启动配置，并考虑 OLED 接口 ESD/电平兼容。</div>
+    
+            <div class="card error">
+              <div class="card-head">
+                <span class="badge error">ERROR</span>
+                <span class="rule">IF-002 · 总线规范</span>
+              </div>
+              <h3>I2C 总线网络 I2C1_SCL 缺少上拉电阻</h3>
+              <p class="meta">器件：<code>U1, U2</code> ｜ 网络：<code>I2C1_SCL</code></p>
+              <p>I2C 为开漏（Open-Drain）总线，网络 I2C1_SCL（连接器件：U1, U2）未检测到上拉至电源轨的 2.2kΩ–10kΩ 电阻，通信将无法拉高电平或波形严重畸变。</p>
+              <p class="suggestion"><strong>建议：</strong>在 I2C1_SCL 与逻辑电源（如 +3V3）之间增加一颗 4.7kΩ 上拉电阻（立创基础库 C23162）。</p>
+              
+            </div>
+            
+            <div class="card error">
+              <div class="card-head">
+                <span class="badge error">ERROR</span>
+                <span class="rule">IF-002 · 总线规范</span>
+              </div>
+              <h3>I2C 总线网络 I2C1_SDA 缺少上拉电阻</h3>
+              <p class="meta">器件：<code>U1, U2</code> ｜ 网络：<code>I2C1_SDA</code></p>
+              <p>I2C 为开漏（Open-Drain）总线，网络 I2C1_SDA（连接器件：U1, U2）未检测到上拉至电源轨的 2.2kΩ–10kΩ 电阻，通信将无法拉高电平或波形严重畸变。</p>
+              <p class="suggestion"><strong>建议：</strong>在 I2C1_SDA 与逻辑电源（如 +3V3）之间增加一颗 4.7kΩ 上拉电阻（立创基础库 C23162）。</p>
+              
+            </div>
+            
+            <div class="card error">
+              <div class="card-head">
+                <span class="badge error">ERROR</span>
+                <span class="rule">PWR-001 · 电源完整性</span>
+              </div>
+              <h3>MCU U1 电源轨 +3V3 缺少去耦电容</h3>
+              <p class="meta">器件：<code>U1</code> ｜ 网络：<code>+3V3, GND</code></p>
+              <p>检测到主控芯片 U1 (STM32F103C8T6) 连接到电源网络 +3V3，但未发现接在 +3V3 与 GND 之间的 100nF/1uF 去耦电容。缺少去耦电容极易导致芯片复位异常、ADC 噪声增大或高速翻转掉电。</p>
+              <p class="suggestion"><strong>建议：</strong>在 U1 的每个 VDD/VCC 引脚就近放置 1 颗 100nF (0402/0603) 陶瓷电容到 GND，并在芯片旁补 1 颗 4.7uF–10uF 储能电容。</p>
+              
+            </div>
+            
+            <div class="card warn">
+              <div class="card-head">
+                <span class="badge warn">WARN</span>
+                <span class="rule">MCU-001 · 主控稳定性</span>
+              </div>
+              <h3>MCU U1 关键控制引脚 BOOT0 疑似悬空</h3>
+              <p class="meta">器件：<code>U1</code> ｜ 网络：<code>-</code></p>
+              <p>检测到 U1 的 BOOT0 引脚未连接任何外部上拉/下拉电阻或复位电路。悬空的复位/使能/启动模式引脚极易受干扰导致无法启动或随机重启。</p>
+              <p class="suggestion"><strong>建议：</strong>请为 U1.BOOT0 增加确定的外部偏置（如 10kΩ 上拉/下拉及 100nF 滤波电容）。</p>
+              
+            </div>
+            
+            <div class="card warn">
+              <div class="card-head">
+                <span class="badge warn">WARN</span>
+                <span class="rule">MCU-001 · 主控稳定性</span>
+              </div>
+              <h3>MCU U1 关键控制引脚 NRST 疑似悬空</h3>
+              <p class="meta">器件：<code>U1</code> ｜ 网络：<code>-</code></p>
+              <p>检测到 U1 的 NRST 引脚未连接任何外部上拉/下拉电阻或复位电路。悬空的复位/使能/启动模式引脚极易受干扰导致无法启动或随机重启。</p>
+              <p class="suggestion"><strong>建议：</strong>请为 U1.NRST 增加确定的外部偏置（如 10kΩ 上拉/下拉及 100nF 滤波电容）。</p>
+              
+            </div>
+            
+            <div class="card warn">
+              <div class="card-head">
+                <span class="badge warn">WARN</span>
+                <span class="rule">SCH-001 · 原理图连通性</span>
+              </div>
+              <h3>器件 R99 (10k) 未连接任何网络</h3>
+              <p class="meta">器件：<code>R99</code> ｜ 网络：<code>-</code></p>
+              <p>器件 R99 的所有引脚均未与导线或网络标签建立连接，疑似漏接、放置错位或废弃器件。</p>
+              <p class="suggestion"><strong>建议：</strong>检查 R99 引脚是否准确落在导线端点上，若为冗余器件请删除。</p>
+              
+            </div>
+            
+            <div class="card error">
+              <div class="card-head">
+                <span class="badge error">ERROR</span>
+                <span class="rule">AI-REVIEW · 芯片典型应用电路遗漏</span>
+              </div>
+              <h3>STM32F103 电源引脚未完整接入，VDDA/VSSA 等缺失</h3>
+              <p class="meta">器件：<code>U1</code> ｜ 网络：<code>+3V3, GND</code></p>
+              <p>网表中 +3V3 仅连接到 U1.VDD 与 U2.VCC，未见 STM32F103C8T6 的 VDDA/VSSA、VREF+（48 脚封装通常有 VDDA/VSSA）以及多个 VDD 引脚。若实际封装存在多个电源引脚而网表只连接了一个，MCU 模拟部分和部分 I/O 供电将悬空，导致 ADC/复位/时钟不稳定。</p>
+              <p class="suggestion"><strong>建议：</strong>核对 U1 数据手册 48 脚引脚定义，将全部 VDD 引脚接 +3V3、VSS 接 GND；VDDA 经磁珠/0Ω 接 +3V3 并加 100nF+1uF 去耦，VSSA 接 GND。</p>
+              
+            </div>
+            
+            <div class="card error">
+              <div class="card-head">
+                <span class="badge error">ERROR</span>
+                <span class="rule">AI-REVIEW · 芯片典型应用电路遗漏</span>
+              </div>
+              <h3>STM32F103 缺少外部晶振及负载电容</h3>
+              <p class="meta">器件：<code>U1</code> ｜ 网络：<code>-</code></p>
+              <p>网表中除 VDD/VSS/I2C 外，U1 的 OSC_IN/OSC_OUT、OSC32_IN/OSC32_OUT 均未连接，BOM 中也没有晶振和负载电容。STM32F103 上电默认使用内部 HSI，虽然可运行，但 I2C 时序和系统时钟精度会受影响；若设计意图为最小系统，应明确是否依赖内部 RC。</p>
+              <p class="suggestion"><strong>建议：</strong>如需外部时钟，增加 8MHz 晶振接 PF0/OSC_IN、PF1/OSC_OUT，并按晶振 CL 计算两颗负载电容（通常 10~22pF）；若使用内部 HSI，应在固件中明确配置并接受时钟精度限制。</p>
+              
+            </div>
+            
+            <div class="card error">
+              <div class="card-head">
+                <span class="badge error">ERROR</span>
+                <span class="rule">AI-REVIEW · 芯片典型应用电路遗漏</span>
+              </div>
+              <h3>BOOT0/NRST 无外围电路，复位与启动模式不可靠</h3>
+              <p class="meta">器件：<code>U1, R99</code> ｜ 网络：<code>-</code></p>
+              <p>规则引擎已报告 BOOT0、NRST 疑似悬空。从网表看，U1 只有 VDD/VSS/PB6/PB7 被连接，NRST 无 10k 上拉和 100nF 复位电容，BOOT0 无下拉电阻，R99 10k 虽在 BOM 中但未连接任何网络。上电时 BOOT0 可能被噪声拉高进入系统存储器启动模式，NRST 悬空则易受干扰导致复位异常。</p>
+              <p class="suggestion"><strong>建议：</strong>将 R99 用作 BOOT0 下拉到 GND（10k），NRST 增加 10k 上拉到 +3V3 和 100nF 到 GND；若需调试串口下载，可预留 BOOT0 跳线。</p>
+              
+            </div>
+            
+            <div class="card warn">
+              <div class="card-head">
+                <span class="badge warn">WARN</span>
+                <span class="rule">AI-REVIEW · 接口保护与信号完整性</span>
+              </div>
+              <h3>OLED I2C 接口缺少上拉与 ESD 防护</h3>
+              <p class="meta">器件：<code>U1, U2</code> ｜ 网络：<code>I2C1_SCL, I2C1_SDA</code></p>
+              <p>I2C1_SCL/SDA 仅连接 U1.PB6/PB7 与 U2.SCL/SDA，规则引擎已指出缺少上拉电阻。此外 SSD1306 OLED 通常通过排线/连接器外接，网表中没有 ESD/TVS 器件；若 OLED 模组为 5V 供电或带 5V 上拉，可能向 STM32 的 PB6/PB7 灌入 5V，超过 3.3V MCU 引脚耐压。</p>
+              <p class="suggestion"><strong>建议：</strong>在 SCL/SDA 上各加 4.7k~10k 上拉到 +3V3；确认 U2 为 3.3V 供电且模组上无 5V 上拉；若接口外露，增加低电容 ESD 保护（如 USBLC6-2SC6 或双向 TVS）并串联 22~33Ω 阻尼电阻。</p>
+              
+            </div>
+            
+            <div class="card warn">
+              <div class="card-head">
+                <span class="badge warn">WARN</span>
+                <span class="rule">AI-REVIEW · 电源架构隐患</span>
+              </div>
+              <h3>3.3V 电源仅由外部网络提供，缺少输入滤波与去耦</h3>
+              <p class="meta">器件：<code>U1, U2</code> ｜ 网络：<code>+3V3, GND</code></p>
+              <p>BOM 中只有 U1、U2 和 R99，没有 LDO、滤波电容、防反接器件。+3V3 网络直接给 MCU 和 OLED 供电，若来自外部排针/连接器，长线引入的纹波和瞬态会直接影响 MCU 与 OLED；规则引擎已报告 U1 缺去耦，但 U2 的 VCC 同样没有本地去耦。</p>
+              <p class="suggestion"><strong>建议：</strong>在 U1 每个 VDD 引脚附近放置 100nF，并在电源入口增加 10uF/1uF 组合；U2 VCC 附近增加 100nF+1uF。若 +3V3 由外部长线引入，增加磁珠和 TVS/防反接保护。</p>
+              
+            </div>
+            
+            <div class="card warn">
+              <div class="card-head">
+                <span class="badge warn">WARN</span>
+                <span class="rule">AI-REVIEW · 芯片典型应用电路遗漏</span>
+              </div>
+              <h3>SWD 调试接口未引出</h3>
+              <p class="meta">器件：<code>U1</code> ｜ 网络：<code>-</code></p>
+              <p>网表中 U1 仅连接 PB6/PB7，未见 SWDIO/SWCLK（PA13/PA14）网络，BOM 也没有调试连接器。STM32F103 最小系统若没有 SWD 接口，后续烧录和调试只能依赖串口 ISP，且需要正确控制 BOOT0，维护性差。</p>
+              <p class="suggestion"><strong>建议：</strong>增加 4pin SWD 排针：3.3V、GND、SWDIO(PA13)、SWCLK(PA14)，SWDIO 可加 10k 上拉，SWCLK 可加 10k 下拉。</p>
+              
+            </div>
+            
+            <div class="card info">
+              <div class="card-head">
+                <span class="badge info">INFO</span>
+                <span class="rule">AI-REVIEW · 器件连接/物料</span>
+              </div>
+              <h3>R99 未使用且 BOM 仅有一颗 10k，无法满足多处上拉/下拉</h3>
+              <p class="meta">器件：<code>R99</code> ｜ 网络：<code>-</code></p>
+              <p>R99 10k 在 BOM 中存在但网表未连接，而工程至少需要 I2C 两路上拉、NRST 上拉、BOOT0 下拉等 4 处以上电阻。仅一颗 10k 电阻不足以完成最小系统外围，说明 BOM 与网表不一致或外围电路尚未绘制。</p>
+              <p class="suggestion"><strong>建议：</strong>按实际需要补充电阻：I2C 上拉 2 颗（4.7k~10k）、NRST 上拉 1 颗 10k、BOOT0 下拉 1 颗 10k，并删除或明确 R99 的用途。</p>
+              
+            </div>
+            
+  </div>
+</body>
+</html>

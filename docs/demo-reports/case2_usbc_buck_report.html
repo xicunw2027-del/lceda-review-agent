@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LCEDA Review Report - case2_usbc_buck</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --err:#ef4444; --warn:#f59e0b; --info:#38bdf8; --ok:#22c55e; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 32px; line-height: 1.6; }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  h1 { margin: 0 0 8px; font-size: 26px; }
+  .sub { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+  .stat { background: var(--card); border-radius: 10px; padding: 14px 16px; border: 1px solid #334155; }
+  .stat .num { font-size: 24px; font-weight: 700; }
+  .stat .lbl { color: var(--muted); font-size: 12px; }
+  .summary { background: #172554; border-left: 4px solid var(--info); padding: 14px 16px; border-radius: 8px; margin-bottom: 24px; }
+  .card { background: var(--card); border-radius: 10px; padding: 18px 20px; margin-bottom: 14px; border-left: 4px solid var(--info); }
+  .card.error { border-left-color: var(--err); }
+  .card.warn { border-left-color: var(--warn); }
+  .card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: #0f172a; }
+  .badge.error { background: var(--err); color: #fff; }
+  .badge.warn { background: var(--warn); }
+  .badge.info { background: var(--info); }
+  .rule { color: var(--muted); font-size: 12px; }
+  .card h3 { margin: 4px 0 8px; font-size: 17px; }
+  .meta { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+  code { background: #0f172a; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+  .suggestion { color: #bae6fd; }
+  .fix-box { margin-top: 10px; background: #052e16; border: 1px solid #166534; color: #bbf7d0; padding: 8px 12px; border-radius: 6px; font-size: 13px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>嘉立创 EDA 智能审图报告 · case2_usbc_buck</h1>
+    <div class="sub">工程路径：./examples/case2_usbc_buck ｜ 生成时间：2026-12-03T14:05:14+00:00</div>
+    <div class="stats">
+      <div class="stat"><div class="num" style="color:var(--err)">3</div><div class="lbl">ERROR 严重缺陷</div></div>
+      <div class="stat"><div class="num" style="color:var(--warn)">0</div><div class="lbl">WARN 风险提醒</div></div>
+      <div class="stat"><div class="num" style="color:var(--info)">0</div><div class="lbl">INFO 优化建议</div></div>
+      <div class="stat"><div class="num" style="color:var(--ok)">5 / 6</div><div class="lbl">器件数 / 网络数</div></div>
+    </div>
+    <div class='summary'><strong>AI 综合评估：</strong>AI 深度审图调用失败（已保留全部规则引擎结果）：The read operation timed out</div>
+    
+            <div class="card error">
+              <div class="card-head">
+                <span class="badge error">ERROR</span>
+                <span class="rule">IF-001 · 接口规范</span>
+              </div>
+              <h3>USB-C J1 CC1 下拉电阻 R1 阻值错误（当前 10k，应为 5.1k）</h3>
+              <p class="meta">器件：<code>J1, R1</code> ｜ 网络：<code>USB_CC1, GND</code></p>
+              <p>USB-C 规范要求 Rd 下拉电阻为 5.1kΩ (±10%)，当前 R1 为 10k，可能导致主机无法识别受电设备。</p>
+              <p class="suggestion"><strong>建议：</strong>将 R1 修改为 5.1kΩ（立创基础库 C23186）。</p>
+              <div class='fix-box'>⚡ <strong>可一键修复</strong>：将 USB-C CC1 下拉电阻 R1 从 10k 修正为 5.1k</div>
+            </div>
+            
+            <div class="card error">
+              <div class="card-head">
+                <span class="badge error">ERROR</span>
+                <span class="rule">IF-001 · 接口规范</span>
+              </div>
+              <h3>USB-C J1 的 CC2 (USB_CC2) 缺少 5.1kΩ 下拉电阻</h3>
+              <p class="meta">器件：<code>J1</code> ｜ 网络：<code>USB_CC2</code></p>
+              <p>网络 USB_CC2 未找到下拉到 GND 的 5.1kΩ 电阻，C-to-C 供电协商将失败。</p>
+              <p class="suggestion"><strong>建议：</strong>在 USB_CC2 与 GND 之间添加一颗 5.1kΩ 电阻。</p>
+              
+            </div>
+            
+            <div class="card error">
+              <div class="card-head">
+                <span class="badge error">ERROR</span>
+                <span class="rule">PWR-002 · 电源计算</span>
+              </div>
+              <h3>DCDC U1 (TPS54331) 反馈分压电阻算错：预计输出 8.80V ≠ 目标 3.3V</h3>
+              <p class="meta">器件：<code>U1, R2, R3</code> ｜ 网络：<code>+3V3, BUCK_FB</code></p>
+              <p>TPS54331 参考电压 Vref=0.8V。当前上反馈电阻 R2=100k、下反馈电阻 R3=10k，按公式 Vout = Vref × (1 + Rtop/Rbot) 计算得到实际输出约 8.80V，与目标网络 +3V3 (3.3V) 偏差 166.7%，存在烧毁后级芯片或无法启动的高风险！</p>
+              <p class="suggestion"><strong>建议：</strong>保持 R3=10k 不变时，将上反馈电阻 R2 修改为约 31.25kΩ。</p>
+              <div class='fix-box'>⚡ <strong>可一键修复</strong>：将 R2 阻值从 100k 修正为 31.25k，使 +3V3 输出对齐 3.3V</div>
+            </div>
+            
+  </div>
+</body>
+</html>

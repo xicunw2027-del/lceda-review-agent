@@ -50,7 +50,20 @@
 | G3 | AI Agent 深度审图 | 接入主流大模型（OpenAI 兼容 / DeepSeek / Gemini 等），基于网表做电路级逻辑审查 | 输出结构化分级缺陷、电路原理解释与可执行修复建议 | ✅ 已完成 |
 | G4 | `LCEDA-Pro` CLI 闭环联动 | 自动发现本机 `LCEDA-Pro` CLI，支持 `doctor`、打开工程、编辑器高亮定位、修复与复跑验证 | 在嘉立创 EDA 专业版（V4.1.123）实测连通并可复现 | ✅ 已完成 |
 | G5 | 可运行测试案例 | 提供 ≥ 3 个完整 `.eprj3` 测试工程（MCU 最小系统、Type-C DCDC 电源板、SMT 合规测试板） | 全部通过自动化单元测试并可一键运行 `lceda-review` 复现 | ✅ 已完成 |
-| G6 | 多格式报告与演示 | 输出终端彩色摘要 + Markdown / HTML / JSON 可视化审图报告 | 已支持多格式导出；待补充真实工程演示视频 | 🚧 待录演示 |
+| G6 | 多格式报告与演示 | 输出终端彩色摘要 + Markdown / HTML / JSON 可视化审图报告 | 已提供 4 份实测 Markdown/HTML 演示报告；待补录演示视频 | 🚧 待录演示 |
+
+---
+
+## 审图报告演示（实测输出）
+
+以下报告均由 `lceda-review review --ai`（确定性规则引擎 + `deepseek-ai/DeepSeek-V4.1-Flash` 实测）生成，点击 Markdown 可在 GitHub 直接浏览：
+
+| 演示工程 | 场景说明 | Markdown 报告（在线预览） | HTML 可视化报告 |
+| :--- | :--- | :--- | :--- |
+| **真实工程：`ESP32-C3_Codex_Usage_Display_V1`** | 嘉立创 EDA V4.1.123 真实 `.eprj3` 工程（12 器件 / 12 网络） | [esp32_c3_real_project_report.md](docs/demo-reports/esp32_c3_real_project_report.md) | [esp32_c3_real_project_report.html](docs/demo-reports/esp32_c3_real_project_report.html) |
+| **Case 1：`case1_mcu_minsys`** | STM32 最小系统板（去耦缺失、I2C 缺上拉、引脚悬空、晶振/ESD 隐患） | [case1_mcu_minsys_report.md](docs/demo-reports/case1_mcu_minsys_report.md) | [case1_mcu_minsys_report.html](docs/demo-reports/case1_mcu_minsys_report.html) |
+| **Case 2：`case2_usbc_buck`** | Type-C + TPS54331 电源板（CC 5.1kΩ 错误、反馈分压 8.8V 烧板风险，支持一键修复） | [case2_usbc_buck_report.md](docs/demo-reports/case2_usbc_buck_report.md) | [case2_usbc_buck_report.html](docs/demo-reports/case2_usbc_buck_report.html) |
+| **Case 3：`case3_smt_dfm`** | 嘉立创打样与 SMT 成本测试板（超 10×10cm、3mil 线宽、丝印压焊盘、立创基础库平替） | [case3_smt_dfm_report.md](docs/demo-reports/case3_smt_dfm_report.md) | [case3_smt_dfm_report.html](docs/demo-reports/case3_smt_dfm_report.html) |
 
 ---
 
