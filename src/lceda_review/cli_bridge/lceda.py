@@ -105,8 +105,20 @@ class LcedaCliBridge:
         return list(res.get("value") or [])
 
     def open_project(self, project_path: str | Path, headless: bool = False) -> dict[str, Any]:
-        """Open an .eprj3 folder project in the editor (two-way disk sync)."""
-        args = ["open", "--path", str(Path(project_path).resolve())]
+        """Open an .eprj3 folder project in the editor (reuses an existing session if already open)."""
+        target = Path(project_path).resolve()
+        if target.is_dir():
+            manifests = sorted(target.glob("*.eprj3"))
+            if manifests:
+                target = manifests[0]
+        target_str = str(target)
+        try:
+            for s in self.session_list():
+                if s.get("status") == "alive" and s.get("path") == target_str:
+                    return {"ok": True, "value": {"sessionId": s["sessionId"], "reused": True}}
+        except Exception:
+            pass
+        args = ["open", "--path", target_str]
         if headless:
             args.append("--headless")
         return self._run_json(args)
@@ -125,10 +137,12 @@ class LcedaCliBridge:
         ext_uuid: str = "eda",
     ) -> dict[str, Any]:
         """Execute JavaScript inside an active editor session."""
-        args = ["invoke", "--ext-uuid", ext_uuid]
-        if session_id:
-            args.extend(["--session", session_id])
-        args.append(js_code)
+        if not session_id:
+            sessions = self.session_list()
+            if not sessions:
+                raise LcedaCliError("没有活动的编辑器会话，请先使用 open_project() 打开工程。")
+            session_id = str(sessions[0].get("sessionId"))
+        args = ["invoke", "--session", session_id, "--ext-uuid", ext_uuid, "--code", js_code]
         return self._run_json(args)
 
     def format_validate(self, file_path: str | Path, lenient: bool = False) -> dict[str, Any]:
@@ -152,28 +166,59 @@ class LcedaCliBridge:
             else ""
         )
         js = f"""
-        (async () => {{
-            const targets = new Set({targets_json});
-            const all = await eda.sch_PrimitiveComponent.getAll();
-            const matchedIds = [];
-            for (const c of (all || [])) {{
-                const des = String(c.getState_Designator ? c.getState_Designator() : (c.designator || '')).toUpperCase();
-                if (targets.has(des)) {{
-                    matchedIds.push(c.getState_PrimitiveId ? c.getState_PrimitiveId() : c.primitiveId);
-                }}
-            }}
-            await eda.sch_SelectControl.clearSelected();
-            if (matchedIds.length > 0) {{
-                await eda.sch_SelectControl.doSelectPrimitives(matchedIds);
-                await eda.dmt_EditorControl.zoomToSelectedPrimitives();
-            }}
-            {toast_js}
-            return {{ matchedCount: matchedIds.length, matchedIds }};
-        }})()
+const targets = new Set({targets_json});
+if (eda.dmt_Project && eda.dmt_Project.waitForReady) {{
+    await eda.dmt_Project.waitForReady();
+}}
+let pages = [];
+for (let attempt = 0; attempt < 8; attempt++) {{
+    pages = (await eda.dmt_Schematic.getAllSchematicPagesInfo()) || [];
+    if (pages.length > 0) break;
+    await new Promise(r => setTimeout(r, 400));
+}}
+let matchedIds = [];
+let activePageUuid = null;
+for (const page of pages) {{
+    await eda.dmt_EditorControl.openDocument(page.uuid);
+    let all = [];
+    for (let attempt = 0; attempt < 6; attempt++) {{
+        all = (await eda.sch_PrimitiveComponent.getAll()) || [];
+        if (all.length > 0) break;
+        await new Promise(r => setTimeout(r, 300));
+    }}
+    const pageMatches = [];
+    for (const c of all) {{
+        const des = String(c.getState_Designator ? c.getState_Designator() : (c.designator || '')).toUpperCase();
+        if (targets.has(des)) {{
+            pageMatches.push(c.getState_PrimitiveId ? c.getState_PrimitiveId() : c.primitiveId);
+        }}
+    }}
+    if (pageMatches.length > 0) {{
+        matchedIds = pageMatches;
+        activePageUuid = page.uuid;
+        break;
+    }}
+}}
+await eda.sch_SelectControl.clearSelected();
+if (matchedIds.length > 0) {{
+    await eda.sch_SelectControl.doSelectPrimitives(matchedIds);
+    await eda.dmt_EditorControl.zoomToSelectedPrimitives();
+}}
+{toast_js}
+return {{ matchedCount: matchedIds.length, matchedIds, pageUuid: activePageUuid }};
         """.strip()
         return self.invoke(js, session_id=session_id)
 
     def run_sch_drc(self, session_id: str | None = None) -> dict[str, Any]:
         """Invoke built-in schematic DRC check inside the live editor."""
-        js = "await eda.sch_Drc.check(false, false, true)"
+        js = """
+if (eda.dmt_Project && eda.dmt_Project.waitForReady) {
+    await eda.dmt_Project.waitForReady();
+}
+const pages = await eda.dmt_Schematic.getAllSchematicPagesInfo();
+if (pages && pages.length > 0) {
+    await eda.dmt_EditorControl.openDocument(pages[0].uuid);
+}
+return await eda.sch_Drc.check(false, false, true);
+        """.strip()
         return self.invoke(js, session_id=session_id)

@@ -97,3 +97,46 @@ def test_case3_smt_dfm_and_reports() -> None:
     assert "DFM-002" in html_doc
     assert report.error_count >= 1
     assert any(f.severity == Severity.WARN for f in findings)
+
+
+def test_real_v4_symbol_wire_line_and_no_trailing_newline(tmp_path: Path) -> None:
+    """Verify V4.1.123 SYMBOL+DRAWING filtering, WIRE+LINE lineGroup nets, and append without trailing newline."""
+    proj = tmp_path / "real_v4_proj"
+    sch_dir = proj / "sch" / "Schematic1"
+    sch_dir.mkdir(parents=True)
+    esch = sch_dir / "P1.esch2"
+    # Deliberately omit trailing newline on the last line
+    esch.write_text(
+        '{"type":"DOCHEAD","ticket":1}||{"docType":"SYMBOL","uuid":"sym_frame"}|\n'
+        '{"type":"META","ticket":2,"id":"META"}||{"title":"Drawing-Symbol_A4","docType":20}|\n'
+        '{"type":"DOCHEAD","ticket":3}||{"docType":"SYMBOL","uuid":"sym_res"}|\n'
+        '{"type":"META","ticket":4,"id":"META"}||{"title":"R_0603","docType":2}|\n'
+        '{"type":"PIN","ticket":5,"id":"p1"}||{"x":-20,"y":0,"length":10,"rotation":0}|\n'
+        '{"type":"ATTR","ticket":6,"id":"p1n"}||{"parentId":"p1","key":"Pin Number","value":"1"}|\n'
+        '{"type":"PIN","ticket":7,"id":"p2"}||{"x":20,"y":0,"length":10,"rotation":180}|\n'
+        '{"type":"ATTR","ticket":8,"id":"p2n"}||{"parentId":"p2","key":"Pin Number","value":"2"}|\n'
+        '{"type":"DOCHEAD","ticket":9}||{"docType":"SCH_PAGE","uuid":"page1"}|\n'
+        '{"type":"COMPONENT","ticket":10,"id":"c_frame"}||{"x":0,"y":0,"rotation":0,"attrs":{"DeviceName":"{\\"name\\":\\"Drawing-Symbol_A4\\"}"}}|\n'
+        '{"type":"ATTR","ticket":11,"id":"a_frame_sym"}||{"parentId":"c_frame","key":"Symbol","value":"sym_frame"}|\n'
+        '{"type":"COMPONENT","ticket":12,"id":"c_r1"}||{"x":700,"y":400,"rotation":0}|\n'
+        '{"type":"ATTR","ticket":13,"id":"a_r1_sym"}||{"parentId":"c_r1","key":"Symbol","value":"sym_res"}|\n'
+        '{"type":"ATTR","ticket":14,"id":"a_r1_des"}||{"parentId":"c_r1","key":"Designator","value":"R1"}|\n'
+        '{"type":"ATTR","ticket":15,"id":"a_r1_val"}||{"parentId":"c_r1","key":"Value","value":"1kΩ"}|\n'
+        '{"type":"ATTR","ticket":16,"id":"a_r1_lcsc"}||{"parentId":"c_r1","key":"Supplier Part","value":"C309081"}|\n'
+        '{"type":"WIRE","ticket":17,"id":"w1"}||{"zIndex":7}|\n'
+        '{"type":"LINE","ticket":18,"id":"l1"}||{"startX":680,"startY":400,"endX":600,"endY":400,"lineGroup":"w1"}|\n'
+        '{"type":"ATTR","ticket":19,"id":"w1_net"}||{"parentId":"w1","key":"NET","value":"GND"}|',
+        encoding="utf-8",
+    )
+
+    graph = parse_project(proj)
+    # Drawing frame must be excluded; only R1 remains
+    assert [c.designator for c in graph.components] == ["R1"]
+    assert "GND" in graph.nets
+    assert graph.nets["GND"].is_ground is True
+
+    # Appending an update when file lacks trailing newline must preserve clean parsing
+    append_attr_update(esch, graph.components[0], "Supplier Part", "C21190")
+    graph2 = parse_project(proj)
+    assert graph2.components[0].lcsc_part == "C21190"
+    assert run_all_rules(graph2) == []

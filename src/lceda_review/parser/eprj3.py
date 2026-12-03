@@ -150,33 +150,42 @@ def _extract_attr_map(records: list[EprjRecord]) -> tuple[dict[str, dict[str, st
     return attrs_by_parent, attr_ids_by_parent
 
 
-def _extract_symbol_pins(docs: list[EprjDocument]) -> dict[str, list[dict[str, Any]]]:
-    """Extract local pin definitions (x, y, number, name) per SYMBOL doc_id."""
+def _extract_symbol_metadata(
+    docs: list[EprjDocument],
+) -> tuple[dict[str, list[dict[str, Any]]], dict[str, int]]:
+    """Extract local pin definitions and SYMBOL META.docType per SYMBOL doc_id."""
     symbol_pins: dict[str, list[dict[str, Any]]] = {}
+    symbol_doc_types: dict[str, int] = {}
     for doc in docs:
         if doc.doc_type != "SYMBOL":
             continue
         attrs_by_parent, _ = _extract_attr_map(doc.records)
         pins: list[dict[str, Any]] = []
+        meta_doc_type = 2  # ELIB_SymbolType.COMPONENT default
         for rec in doc.records:
-            if rec.rec_type != "PIN" or not isinstance(rec.payload, dict):
-                continue
-            pin_id = rec.rec_id or ""
-            p_attrs = attrs_by_parent.get(pin_id, {})
-            pins.append(
-                {
-                    "id": pin_id,
-                    "x": float(rec.payload.get("x", 0.0)),
-                    "y": float(rec.payload.get("y", 0.0)),
-                    "number": p_attrs.get("Pin Number") or p_attrs.get("number") or str(rec.payload.get("number", "")),
-                    "name": p_attrs.get("Pin Name") or p_attrs.get("name") or str(rec.payload.get("name", "")),
-                }
-            )
+            if rec.rec_type == "META" and isinstance(rec.payload, dict):
+                dt = rec.payload.get("docType")
+                if isinstance(dt, int):
+                    meta_doc_type = dt
+            elif rec.rec_type == "PIN" and isinstance(rec.payload, dict):
+                pin_id = rec.rec_id or ""
+                p_attrs = attrs_by_parent.get(pin_id, {})
+                pins.append(
+                    {
+                        "id": pin_id,
+                        "x": float(rec.payload.get("x", 0.0)),
+                        "y": float(rec.payload.get("y", 0.0)),
+                        "number": p_attrs.get("Pin Number") or p_attrs.get("number") or str(rec.payload.get("number", "")),
+                        "name": p_attrs.get("Pin Name") or p_attrs.get("name") or str(rec.payload.get("name", "")),
+                    }
+                )
         if doc.doc_id:
             symbol_pins[doc.doc_id] = pins
+            symbol_doc_types[doc.doc_id] = meta_doc_type
         if doc.title:
             symbol_pins[doc.title] = pins
-    return symbol_pins
+            symbol_doc_types[doc.title] = meta_doc_type
+    return symbol_pins, symbol_doc_types
 
 
 def _transform_point(px: float, py: float, cx: float, cy: float, rot_deg: float, mirror: bool = False) -> tuple[float, float]:
@@ -217,8 +226,10 @@ class _UnionFind:
 def _extract_schematic_data(
     sch_doc: EprjDocument,
     symbol_pins: dict[str, list[dict[str, Any]]],
+    symbol_doc_types: dict[str, int] | None = None,
 ) -> tuple[list[Component], dict[str, Net]]:
     """Extract components and connectivity nets from one SCH_PAGE document."""
+    sym_types = symbol_doc_types or {}
     attrs_by_parent, attr_ids_by_parent = _extract_attr_map(sch_doc.records)
     components: list[Component] = []
     uf = _UnionFind()
@@ -228,6 +239,14 @@ def _extract_schematic_data(
     point_net_names: dict[tuple[int, int], set[str]] = defaultdict(set)
     # Direct net bindings declared in PIN_NET / NET_BINDING records (if present)
     explicit_pin_nets: list[tuple[str, PinRef]] = []
+    # Map WIRE group id -> explicit net name (from WIRE's ATTR, e.g. key='NET' or 'Net')
+    wire_group_nets: dict[str, str] = {}
+    for rec in sch_doc.records:
+        if rec.rec_type == "WIRE" and rec.rec_id:
+            w_attrs = attrs_by_parent.get(rec.rec_id, {})
+            wnet = w_attrs.get("NET") or w_attrs.get("Net") or w_attrs.get("net")
+            if wnet:
+                wire_group_nets[rec.rec_id] = str(wnet).strip()
 
     for rec in sch_doc.records:
         if rec.rec_type == "COMPONENT" and isinstance(rec.payload, dict):
@@ -328,8 +347,11 @@ def _extract_schematic_data(
                     uf.find(pt)
                     point_pins[pt].append(pref)
 
-            # Handle NetFlag / PowerPort components (e.g. GND / +3V3 / +5V symbols)
-            net_attr = c_attrs.get("Net") or c_attrs.get("net")
+            # Handle NetFlag / PowerPort / Drawing components (docType 18=NET_FLAG, 19=NET_PORT, 20=DRAWING, 21=NON_ELECTRICAL)
+            sym_dt = sym_types.get(sym_ref, 2)
+            net_attr = c_attrs.get("NET") or c_attrs.get("Net") or c_attrs.get("net")
+            if sym_dt in (18, 19) and not net_attr:
+                net_attr = c_attrs.get("Name") or value or device_name
             if net_attr:
                 pt = _point_key(cx, cy)
                 uf.find(pt)
@@ -340,14 +362,22 @@ def _extract_schematic_data(
                         uf.union(pt, ppt)
                         point_net_names[ppt].add(net_attr)
 
-            # Skip pure NetFlag symbols from BOM component list if they have no real designator
-            if not (net_attr and designator.startswith(("GND", "VCC", "NETFLAG", comp_id))):
+            # Skip Drawing frames (20), Non-electrical (21), and NetFlags (18/19) from BOM components
+            is_non_component = (
+                sym_dt in (18, 19, 20, 21)
+                or device_name.startswith("Drawing-Symbol")
+                or (net_attr and designator.startswith(("GND", "VCC", "NETFLAG", comp_id)))
+            )
+            if not is_non_component:
                 components.append(comp)
 
         elif rec.rec_type in ("WIRE", "LINE") and isinstance(rec.payload, dict):
-            # Support both `line: [[x1,y1,x2,y2], ...]` and `points: [[x,y], ...]` or `x1,y1,x2,y2`
+            # Support JLCEDA V3 LINE (`startX, startY, endX, endY, lineGroup`), `points`, `line`, and `x1,y1,x2,y2`
             wire_pts: list[tuple[int, int]] = []
-            if isinstance(rec.payload.get("points"), list):
+            if all(k in rec.payload for k in ("startX", "startY", "endX", "endY")):
+                wire_pts.append(_point_key(float(rec.payload["startX"]), float(rec.payload["startY"])))
+                wire_pts.append(_point_key(float(rec.payload["endX"]), float(rec.payload["endY"])))
+            elif isinstance(rec.payload.get("points"), list):
                 for pt_raw in rec.payload["points"]:
                     if isinstance(pt_raw, (list, tuple)) and len(pt_raw) >= 2:
                         wire_pts.append(_point_key(float(pt_raw[0]), float(pt_raw[1])))
@@ -371,8 +401,15 @@ def _extract_schematic_data(
                 for a, b in zip(wire_pts, wire_pts[1:]):
                     uf.union(a, b)
                 wire_id = rec.rec_id or ""
+                line_group = str(rec.payload.get("lineGroup") or "")
                 w_attrs = attrs_by_parent.get(wire_id, {})
-                wnet = w_attrs.get("Net") or w_attrs.get("net") or rec.payload.get("net")
+                wnet = (
+                    w_attrs.get("NET")
+                    or w_attrs.get("Net")
+                    or w_attrs.get("net")
+                    or rec.payload.get("net")
+                    or wire_group_nets.get(line_group)
+                )
                 if wnet:
                     point_net_names[wire_pts[0]].add(str(wnet))
 
@@ -547,7 +584,7 @@ def parse_project(project_path: str | Path) -> CircuitGraph:
         except Exception as exc:  # pragma: no cover
             warnings.append(f"Failed to parse {lf.name}: {exc}")
 
-    symbol_pins = _extract_symbol_pins(all_docs)
+    symbol_pins, symbol_doc_types = _extract_symbol_metadata(all_docs)
     sch_docs = [d for d in all_docs if d.doc_type == "SCH_PAGE"]
     pcb_docs = [d for d in all_docs if d.doc_type == "PCB"]
 
@@ -557,7 +594,7 @@ def parse_project(project_path: str | Path) -> CircuitGraph:
 
     for sdoc in sch_docs:
         sheet_files.append(sdoc.file_path)
-        comps, nets = _extract_schematic_data(sdoc, symbol_pins)
+        comps, nets = _extract_schematic_data(sdoc, symbol_pins, symbol_doc_types)
         all_components.extend(comps)
         for nname, net in nets.items():
             if nname not in merged_nets:
@@ -627,8 +664,10 @@ def append_attr_update(
 
     outer = {"type": "ATTR", "id": attr_id, "ticket": next_ticket}
     line = f"{json.dumps(outer, ensure_ascii=False, separators=(',', ':'))}||{json.dumps(payload, ensure_ascii=False, separators=(',', ':'))}|\n"
+    raw_bytes = path.read_bytes() if path.exists() else b""
+    prefix = "\n" if raw_bytes and not raw_bytes.endswith(b"\n") else ""
     with path.open("a", encoding="utf-8") as fh:
-        fh.write(line)
+        fh.write(prefix + line)
 
     return {"file": str(path), "attr_id": attr_id, "ticket": next_ticket, "key": attr_key, "value": new_value}
 
@@ -656,7 +695,9 @@ def append_review_note(
         "zIndex": 999,
     }
     line = f"{json.dumps(outer, ensure_ascii=False, separators=(',', ':'))}||{json.dumps(payload, ensure_ascii=False, separators=(',', ':'))}|\n"
+    raw_bytes = path.read_bytes() if path.exists() else b""
+    prefix = "\n" if raw_bytes and not raw_bytes.endswith(b"\n") else ""
     with path.open("a", encoding="utf-8") as fh:
-        fh.write(line)
+        fh.write(prefix + line)
 
     return {"file": str(path), "note_id": note_id, "ticket": next_ticket}
