@@ -73,36 +73,42 @@
 
 ---
 
-## 快速开始
+## 安装与使用指南
 
-### 环境要求
-- Python `>= 3.11`（推荐使用 [`uv`](https://docs.astral.sh/uv/)）
-- 嘉立创 EDA 专业版桌面客户端 `>= V4.1.70`（用于 CLI 实时联动、高亮与格式校验）
+### 一、安装过程（3 步搞定）
 
-### 安装与运行
-```bash
-# 1. 安装依赖
-uv sync --extra dev
+1. **安装前置环境**
+   - 安装并打开 **嘉立创 EDA 专业版桌面客户端（≥ V4.1.70）**（内置 `LCEDA-Pro` CLI 桥接服务）；
+   - 安装 Python `>= 3.11` 与 [`uv`](https://docs.astral.sh/uv/)。
+2. **拉取仓库并安装依赖**
+   ```bash
+   git clone https://github.com/xicunw2027-del/lceda-review-agent.git
+   cd lceda-review-agent
+   uv sync --extra dev
+   ```
+3. **配置 AI 模型密钥（可选，不配置也可运行全部 9 条确定性硬件规则）**
+   ```bash
+   cp .env.example .env
+   ```
+   在 `.env` 中填入你的 API Key（支持硅基流动 / DeepSeek / OpenAI / 通义千问 / Gemini 等，`.env` 已被 `.gitignore` 忽略不会泄露）。
 
-# 2. 零命令行图形界面工作台（推荐！Mac 也可直接双击根目录「启动审图助手.command」）
-uv run lceda-review ui
+---
 
-# 3. 命令行模式（适合脚本与 CI/CD）
-uv run lceda-review doctor
-uv run lceda-review review examples/case1_mcu_minsys --output report.md
-uv run lceda-review highlight examples/case1_mcu_minsys --designator U1
-uv run lceda-review fix examples/case2_usbc_buck --apply
-```
+### 二、3 种使用方式
 
-### 配置 AI 模型（支持硅基流动 / DeepSeek / OpenAI / Gemini，自动读取 `.env`）
-```bash
-cp .env.example .env
-# 在 .env 中填入你的 API Key（.env 已被 .gitignore 忽略，不会泄露密钥）
-# 默认示例为硅基流动 (https://api.siliconflow.cn/v1) + deepseek-ai/DeepSeek-V4.1-Flash
-```
+#### 方式 1：图形界面工作台（最简单，零命令行，推荐）
+- **启动**：macOS 可直接双击仓库根目录的 `启动审图助手.command`，或执行：
+  ```bash
+  uv run lceda-review ui
+  ```
+- **操作流程**（浏览器会自动打开 `http://127.0.0.1:8765`，建议与嘉立创 EDA 左右并排摆放）：
+  1. 在顶部下拉框选择一个 `.eprj3` 工程（自动发现 `examples/` 及本机 `~/Documents/LCEDA-Pro/projects/` 下的工程）；
+  2. 点击 **「🔍 开始智能审图」**，查看确定性规则 + AI 深度电路审查卡片；
+  3. 点击问题卡片上的 **「📍 在嘉立创 EDA 中定位」**，嘉立创 EDA 画布自动切换原理图页并高亮缩放到对应器件；
+  4. 点击 **「⚡ 一键自动修复并校验」**，自动按 V3 日志规范写回 `.eprj3`、调用官方 `format validate` 校验并自动复查。
 
-### MCP Server 与 Agent Skill 接入
-本项目内置标准 stdio MCP Server（[SKILL.md](SKILL.md)），可直接接入 Antigravity / Claude Code / Cursor：
+#### 方式 2：作为 MCP 插件接入 AI 编程工具（Antigravity / Claude Code / Cursor）
+本项目内置标准 stdio MCP Server 与 [SKILL.md](SKILL.md)，在支持 MCP 的工具中加入以下配置即可通过自然语言直接调用审图、高亮与修复：
 ```json
 {
   "mcpServers": {
@@ -112,6 +118,26 @@ cp .env.example .env
     }
   }
 }
+```
+暴露 4 个工具：`lceda_doctor`、`lceda_review_project`、`lceda_highlight_components`、`lceda_fix_project`。
+
+#### 方式 3：命令行模式（适合批量脚本与 CI/CD）
+```bash
+uv run lceda-review doctor                                                  # 检测客户端桥接与活动会话
+uv run lceda-review review examples/case2_usbc_buck --ai --html report.html # 规则 + AI 审图并导出 HTML
+uv run lceda-review highlight examples/case2_usbc_buck -d R2                # 在编辑器中高亮并缩放到 R2
+uv run lceda-review fix examples/case2_usbc_buck --apply --validate         # 一键修复并跑 format validate
+```
+
+---
+
+### 三、运行自检与验收测试
+```bash
+# 1. 验证嘉立创 EDA 专业版 CLI 桥接连通性
+uv run lceda-review doctor
+
+# 2. 运行全部自动化单元测试（覆盖 V3 日志解析、3 个真实 .eprj3 案例、一键修复、MCP 与 Web UI）
+uv run pytest -v
 ```
 
 ---
