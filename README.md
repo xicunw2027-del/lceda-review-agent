@@ -78,16 +78,13 @@
 # 1. 安装依赖
 uv sync --extra dev
 
-# 2. 检测本机嘉立创 EDA CLI 环境
+# 2. 零命令行图形界面工作台（推荐！Mac 也可直接双击根目录「启动审图助手.command」）
+uv run lceda-review ui
+
+# 3. 命令行模式（适合脚本与 CI/CD）
 uv run lceda-review doctor
-
-# 3. 对 .eprj3 工程执行审图（规则引擎 + 可选 AI 深度审查）
 uv run lceda-review review examples/case1_mcu_minsys --output report.md
-
-# 4. 在运行中的嘉立创 EDA 编辑器内高亮定位问题器件
 uv run lceda-review highlight examples/case1_mcu_minsys --designator U1
-
-# 5. 一键修复可自动修正的缺陷并通过官方 format validate 校验
 uv run lceda-review fix examples/case2_usbc_buck --apply
 ```
 

@@ -169,3 +169,16 @@ def test_mcp_server_jsonrpc_dispatch() -> None:
     assert call_resp is not None
     assert call_resp["result"]["isError"] is False
     assert "PWR-002" in call_resp["result"]["content"][0]["text"]
+
+
+def test_web_ui_api_endpoints() -> None:
+    """Verify local Web Workbench status and review API helpers."""
+    from lceda_review.web_ui import api_review_project, discover_projects
+
+    projects = discover_projects()
+    names = {p["name"] for p in projects}
+    assert {"case1_mcu_minsys", "case2_usbc_buck", "case3_smt_dfm"} <= names
+
+    res = api_review_project(str(EXAMPLES_DIR / "case2_usbc_buck"), use_ai=False)
+    assert res["error_count"] >= 2
+    assert res["fixable_count"] >= 2

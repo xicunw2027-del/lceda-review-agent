@@ -16,6 +16,7 @@ from lceda_review.models import ReviewReport
 from lceda_review.parser import append_attr_update, parse_project
 from lceda_review.report import print_terminal_report, render_html, render_markdown
 from lceda_review.rules import run_all_rules
+from lceda_review.web_ui import serve_ui
 
 app = typer.Typer(
     name="lceda-review",
@@ -208,3 +209,13 @@ def fix(
 def mcp() -> None:
     """以标准 stdio MCP Server 模式启动，供 Antigravity / Claude Code / Cursor 直接调用。"""
     serve_stdio()
+
+
+@app.command()
+def ui(
+    host: Annotated[str, typer.Option("--host", help="监听地址")] = "127.0.0.1",
+    port: Annotated[int, typer.Option("--port", help="监听端口")] = 8765,
+    no_browser: Annotated[bool, typer.Option("--no-browser", help="启动时不自动打开浏览器")] = False,
+) -> None:
+    """启动零命令行图形界面工作台（选工程 → AI 审图 → 嘉立创 EDA 高亮定位 → 一键修复）。"""
+    serve_ui(host=host, port=port, open_browser=not no_browser)
