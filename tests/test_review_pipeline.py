@@ -140,3 +140,32 @@ def test_real_v4_symbol_wire_line_and_no_trailing_newline(tmp_path: Path) -> Non
     graph2 = parse_project(proj)
     assert graph2.components[0].lcsc_part == "C21190"
     assert run_all_rules(graph2) == []
+
+
+def test_mcp_server_jsonrpc_dispatch() -> None:
+    """Verify stdio MCP server initialize, tools/list, and tools/call dispatch."""
+    from lceda_review.mcp_server import dispatch_rpc_message
+
+    init_resp = dispatch_rpc_message({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+    assert init_resp is not None
+    assert init_resp["result"]["serverInfo"]["name"] == "lceda-review-agent"
+
+    list_resp = dispatch_rpc_message({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
+    assert list_resp is not None
+    tool_names = {t["name"] for t in list_resp["result"]["tools"]}
+    assert {"lceda_doctor", "lceda_review_project", "lceda_highlight_components", "lceda_fix_project"} <= tool_names
+
+    call_resp = dispatch_rpc_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+                "name": "lceda_review_project",
+                "arguments": {"project_path": str(EXAMPLES_DIR / "case2_usbc_buck"), "use_ai": False},
+            },
+        }
+    )
+    assert call_resp is not None
+    assert call_resp["result"]["isError"] is False
+    assert "PWR-002" in call_resp["result"]["content"][0]["text"]

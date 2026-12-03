@@ -78,11 +78,24 @@ uv run lceda-review highlight examples/case1_mcu_minsys --designator U1
 uv run lceda-review fix examples/case2_usbc_buck --apply
 ```
 
-### 配置 AI 模型（可选，不配置时仍可运行完整确定性规则引擎）
+### 配置 AI 模型（支持硅基流动 / DeepSeek / OpenAI / Gemini，自动读取 `.env`）
 ```bash
-export LCEDA_REVIEW_LLM_API_KEY="your-api-key"
-export LCEDA_REVIEW_LLM_BASE_URL="https://api.deepseek.com/v1"   # 支持任意 OpenAI 兼容接口
-export LCEDA_REVIEW_LLM_MODEL="deepseek-chat"
+cp .env.example .env
+# 在 .env 中填入你的 API Key（.env 已被 .gitignore 忽略，不会泄露密钥）
+# 默认示例为硅基流动 (https://api.siliconflow.cn/v1) + deepseek-ai/DeepSeek-V4.1-Flash
+```
+
+### MCP Server 与 Agent Skill 接入
+本项目内置标准 stdio MCP Server（[SKILL.md](SKILL.md)），可直接接入 Antigravity / Claude Code / Cursor：
+```json
+{
+  "mcpServers": {
+    "lceda-review-agent": {
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/lceda-review-agent", "lceda-review", "mcp"]
+    }
+  }
+}
 ```
 
 ---

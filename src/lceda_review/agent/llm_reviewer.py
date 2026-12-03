@@ -6,11 +6,29 @@ import json
 import os
 import re
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import httpx
 
 from lceda_review.models import CircuitGraph, ReviewFinding, Severity
+
+
+def _load_dotenv_if_present() -> None:
+    """Load KEY=VALUE pairs from local .env without overriding existing env vars."""
+    for candidate in (Path.cwd() / ".env", Path(__file__).resolve().parents[3] / ".env"):
+        if not candidate.is_file():
+            continue
+        for raw_line in candidate.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            k = k.strip()
+            v = v.strip().strip('"').strip("'")
+            if k and k not in os.environ:
+                os.environ[k] = v
+        break
 
 
 @dataclass
@@ -22,6 +40,7 @@ class LlmConfig:
 
     @classmethod
     def from_env(cls) -> "LlmConfig | None":
+        _load_dotenv_if_present()
         api_key = os.environ.get("LCEDA_REVIEW_LLM_API_KEY") or os.environ.get("OPENAI_API_KEY")
         if api_key:
             return cls(

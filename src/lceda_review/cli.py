@@ -11,6 +11,7 @@ from rich.console import Console
 
 from lceda_review.agent import run_llm_review
 from lceda_review.cli_bridge import LcedaCliBridge, LcedaCliError
+from lceda_review.mcp_server import serve_stdio
 from lceda_review.models import ReviewReport
 from lceda_review.parser import append_attr_update, parse_project
 from lceda_review.report import print_terminal_report, render_html, render_markdown
@@ -201,3 +202,9 @@ def fix(
                 console.print(f"[cyan]format validate[/cyan] {tf.name}: {status}")
         else:
             console.print("[dim]未检测到 LCEDA-Pro CLI，跳过 format validate。[/dim]")
+
+
+@app.command()
+def mcp() -> None:
+    """以标准 stdio MCP Server 模式启动，供 Antigravity / Claude Code / Cursor 直接调用。"""
+    serve_stdio()
