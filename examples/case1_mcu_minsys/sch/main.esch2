@@ -1,0 +1,14 @@
+{"type":"DOCHEAD","ticket":1}||{"docType":"SCH_PAGE","uuid":"sch-case1-main"}|
+{"type":"META","id":"META","ticket":2}||{"title":"STM32_MinSys_TestCase"}|
+{"type":"COMPONENT","id":"c_u1","ticket":10}||{"x":200,"y":200,"rotation":0,"pins":[{"number":"1","name":"VDD","x":160,"y":220,"net":"+3V3"},{"number":"2","name":"VSS","x":160,"y":180,"net":"GND"},{"number":"3","name":"PB6","x":240,"y":220,"net":"I2C1_SCL"},{"number":"4","name":"PB7","x":240,"y":200,"net":"I2C1_SDA"},{"number":"5","name":"NRST","x":160,"y":200},{"number":"6","name":"BOOT0","x":160,"y":160}]}|
+{"type":"ATTR","id":"a_u1_des","ticket":11}||{"parentId":"c_u1","key":"Designator","value":"U1","zIndex":10}|
+{"type":"ATTR","id":"a_u1_val","ticket":12}||{"parentId":"c_u1","key":"Value","value":"STM32F103C8T6","zIndex":10}|
+{"type":"ATTR","id":"a_u1_fp","ticket":13}||{"parentId":"c_u1","key":"Footprint","value":"LQFP-48_L7.0-W7.0-P0.50","zIndex":10}|
+{"type":"ATTR","id":"a_u1_lcsc","ticket":14}||{"parentId":"c_u1","key":"Supplier Part","value":"C8734","zIndex":10}|
+{"type":"COMPONENT","id":"c_u2","ticket":20}||{"x":400,"y":200,"rotation":0,"pins":[{"number":"1","name":"VCC","x":360,"y":220,"net":"+3V3"},{"number":"2","name":"GND","x":360,"y":180,"net":"GND"},{"number":"3","name":"SCL","x":360,"y":210,"net":"I2C1_SCL"},{"number":"4","name":"SDA","x":360,"y":190,"net":"I2C1_SDA"}]}|
+{"type":"ATTR","id":"a_u2_des","ticket":21}||{"parentId":"c_u2","key":"Designator","value":"U2","zIndex":10}|
+{"type":"ATTR","id":"a_u2_val","ticket":22}||{"parentId":"c_u2","key":"Value","value":"SSD1306_OLED","zIndex":10}|
+{"type":"COMPONENT","id":"c_r99","ticket":30}||{"x":550,"y":100,"rotation":0,"pins":[{"number":"1","name":"1","x":540,"y":100},{"number":"2","name":"2","x":560,"y":100}]}|
+{"type":"ATTR","id":"a_r99_des","ticket":31}||{"parentId":"c_r99","key":"Designator","value":"R99","zIndex":10}|
+{"type":"ATTR","id":"a_r99_val","ticket":32}||{"parentId":"c_r99","key":"Value","value":"10k","zIndex":10}|
+{"type":"ATTR","id":"a_r99_lcsc","ticket":33}||{"parentId":"c_r99","key":"Supplier Part","value":"C25804","zIndex":10}|

@@ -1,0 +1,6 @@
+{"type":"DOCHEAD","ticket":1}||{"docType":"PCB","uuid":"pcb-case3-smt"}|
+{"type":"META","id":"META","ticket":2}||{"title":"JLC_SMT_DFM_PCB"}|
+{"type":"BOARD_OUTLINE","id":"outline1","ticket":10}||{"layer":11,"points":[[0,0],[4724.4,0],[4724.4,3346.5],[0,3346.5]]}|
+{"type":"TRACK","id":"trk1","ticket":11}||{"layer":1,"width":3.0,"points":[[100,100],[500,100]]}|
+{"type":"PAD","id":"pad1","ticket":12}||{"x":200,"y":200,"width":60,"height":60}|
+{"type":"TEXT","id":"silk1","ticket":13}||{"layer":"TOP_SILKSCREEN","x":195,"y":195,"value":"R1","fontSize":40}|

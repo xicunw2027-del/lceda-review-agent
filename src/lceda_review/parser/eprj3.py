@@ -307,11 +307,12 @@ def _extract_schematic_data(
                     pname = str(p.get("name", ""))
                     pref = PinRef(designator=designator, pin_number=pnum, pin_name=pname, x=px, y=py)
                     comp.pins[pnum or pname] = pref
-                    pt = _point_key(px, py)
-                    uf.find(pt)
-                    point_pins[pt].append(pref)
                     if p.get("net"):
                         explicit_pin_nets.append((str(p["net"]), pref))
+                    else:
+                        pt = _point_key(px, py)
+                        uf.find(pt)
+                        point_pins[pt].append(pref)
             elif sym_ref in symbol_pins:
                 for p in symbol_pins[sym_ref]:
                     gx, gy = _transform_point(p["x"], p["y"], cx, cy, rot, mirror)
@@ -425,9 +426,12 @@ def _extract_schematic_data(
         names = sorted(root_names.get(root, set()))
         if names:
             net_name = names[0]
-        else:
+        elif len(pins) >= 2:
             net_name = f"NET_AUTO_{auto_idx}"
             auto_idx += 1
+        else:
+            # Isolated single pin with no wire/net label is unconnected
+            continue
         _add_to_net(net_name, pins)
 
     for net_name, pref in explicit_pin_nets:
