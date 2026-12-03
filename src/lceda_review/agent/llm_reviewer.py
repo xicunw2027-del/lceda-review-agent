@@ -139,7 +139,7 @@ def run_llm_review(
     graph: CircuitGraph,
     existing_findings: list[ReviewFinding],
     config: LlmConfig | None = None,
-    timeout: float = 45.0,
+    timeout: float = 120.0,
 ) -> tuple[str, list[ReviewFinding]]:
     """Run LLM deep circuit review and return (summary, new_findings)."""
     cfg = config or LlmConfig.from_env()
@@ -169,6 +169,7 @@ def run_llm_review(
             body = {
                 "model": cfg.model,
                 "temperature": 0.2,
+                "max_tokens": 2048,
                 "messages": [
                     {"role": "system", "content": SYSTEM_PROMPT},
                     {"role": "user", "content": user_prompt},
