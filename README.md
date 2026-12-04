@@ -56,7 +56,30 @@
 | G3 | AI Agent 深度审图 | 接入主流大模型（OpenAI 兼容 / DeepSeek / Gemini 等），基于网表做电路级逻辑审查 | 输出结构化分级缺陷、电路原理解释与可执行修复建议 | ✅ 已完成 |
 | G4 | `LCEDA-Pro` CLI 闭环联动 | 自动发现本机 `LCEDA-Pro` CLI，支持 `doctor`、打开工程、编辑器高亮定位、修复与复跑验证 | 在嘉立创 EDA 专业版（V4.1.123）实测连通并可复现 | ✅ 已完成 |
 | G5 | 可运行测试案例 | 提供 ≥ 3 个完整 `.eprj3` 测试工程（MCU 最小系统、Type-C DCDC 电源板、SMT 合规测试板） | 全部通过自动化单元测试并可一键运行 `lceda-review` 复现 | ✅ 已完成 |
-| G6 | 多格式报告与演示 | 输出终端彩色摘要 + Markdown / HTML / JSON 可视化审图报告 | 已提供 4 份实测 Markdown/HTML 演示报告；待补录演示视频 | 🚧 待录演示 |
+| G6 | 多格式报告与演示 | 输出终端彩色摘要 + Markdown / HTML / JSON 可视化审图报告 | 已提供 4 份实测 Markdown/HTML 演示报告，并发布完整实操演示视频（[B 站演示视频](https://www.bilibili.com/video/BV1NskWzYE5m/)） | ✅ 已完成 |
+
+---
+
+## 测试案例运行命令与预期结果
+
+仓库 `examples/` 目录内置 **3 个由嘉立创 EDA 专业版 V4.1.123 原生生成、可直接用客户端打开的 `.eprj3` 测试工程**：
+
+| 案例目录 | 测试场景 | 运行命令 | 预期结果 |
+| :--- | :--- | :--- | :--- |
+| `examples/case1_mcu_minsys` | STM32 最小系统板（异常场景） | `uv run lceda-review review examples/case1_mcu_minsys --no-ai` | 检出 **3 ERROR + 3 WARN**：`PWR-001`（U1 +3V3 缺去耦电容）、`IF-002`×2（I2C1_SCL/SDA 缺上拉）、`MCU-001`×2（NRST/BOOT0 悬空）、`SCH-001`（R99 孤立未连线） |
+| `examples/case2_usbc_buck` | USB-C + TPS54331 电源板（异常 + 一键修复闭环） | `uv run lceda-review review examples/case2_usbc_buck --no-ai` <br> `uv run lceda-review fix examples/case2_usbc_buck --apply --validate` | 审图检出 **3 ERROR**：`IF-001`×2（CC1 误用 10kΩ、CC2 漏接下拉）、`PWR-002`（TPS54331 反馈分压预计输出 `8.80V ≠ 3.3V`）；执行一键修复后 `R1→5.1k`、`R2→31.25k`，通过 `LCEDA-Pro format validate`，复跑后该 2 项 ERROR 消除 |
+| `examples/case3_smt_dfm` | 嘉立创打样与 SMT 成本板（SCH + PCB 联合检测） | `uv run lceda-review review examples/case3_smt_dfm --no-ai` | 检出 **1 ERROR + 3 WARN**：`DFM-003`（3mil 最小线宽违规 + 丝印压焊盘）、`DFM-001`（120×85mm 超出 10×10cm 免费打样红线）、`DFM-002`（R1 扩展库 `C309081` 支持一键替换为基础库 `C21190`） |
+
+---
+
+## 模型实测验证记录
+
+按赛事多模型验证规范，记录同一版本代码在统一测试集上的真实模型实测结果：
+
+| 厂商 | 模型名称及版本 | 验证测试样例 | 运行命令 | 实测预期结果与验证报告 |
+| :--- | :--- | :--- | :--- | :--- |
+| **硅基流动（SiliconFlow）** | `deepseek-ai/DeepSeek-V4.1-Flash` | `case1_mcu_minsys`、`case2_usbc_buck`、`case3_smt_dfm`、真实工程 `ESP32-C3_Codex_Usage_Display_V1` | `uv run lceda-review review examples/case2_usbc_buck --ai -o report.md` | ✅ **实测通过**：成功返回严格 JSON 结构化中文审图摘要与分级缺陷，在规则引擎之外额外识别出 TPS54331 缺功率电感/续流二极管/BOOT 自举、VBUS 缺 ESD/TVS、MCU 缺晶振与 SWD 调试口等深层隐患（见下方 4 份实测报告） |
+| **OpenAI / DeepSeek / Google Gemini** | 协议已原生适配（`LlmConfig` 同时支持 OpenAI Chat Completions 兼容协议与 Gemini REST v1beta） | 同上测试样例 | 在 `.env` 中切换 `LCEDA_REVIEW_LLM_BASE_URL` / `LCEDA_REVIEW_LLM_MODEL` 或设置 `GEMINI_API_KEY` 后运行同上命令 | 🔌 协议已实现并通过单元测试，待补充对应厂商独立实测报告 |
 
 ---
 
@@ -145,6 +168,6 @@ uv run pytest -v
 ## 版权与授权声明
 
 本项目采用 **保留所有权利（All Rights Reserved）** 许可声明（详见 [LICENSE](LICENSE)）：
-- 🔍 本仓库公开展示供浏览及 **嘉立创 EDA 赛事官方评审与核验**；
-- 🚫 **任何个人学习、使用、修改、复制、分发或商业用途，均须事先获得作者书面授权**；
+- 🔍 本仓库公开源码与测试工程，**允许赛事官方评审、大众评委及社区用户按文档克隆、复现体验与测试验证**；
+- 🚫 **任何商业用途、二次分发、产品集成或其他未授权用途，均须事先获得作者书面授权**；
 - 📩 **授权联系邮箱**：`6477078@qq.com`
